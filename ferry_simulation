@@ -1,0 +1,96 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# --- 1. Base Class ---
+class FerryStrategy:
+    def __init__(self, c, r):
+        self.c = c
+        self.r = r
+
+    def get_trajectory(self, t_points):
+        pass
+
+# --- 2. Derived Class 1 ---
+class TraditionalFG(FerryStrategy):
+    def __init__(self, c, r, angle_deg, t_cross):
+        super().__init__(c, r)
+        self.angle = np.radians(angle_deg)
+        self.t_cross = t_cross
+
+    def get_trajectory(self, t_points):
+        x = (self.c + np.sin(self.angle)) * t_points
+        y = np.cos(self.angle) * t_points
+        return x, y
+
+# --- 3. Derived Class 2 ---
+class TwoLegsFG(FerryStrategy):
+    def __init__(self, c, r, angle_deg, t_a, t_cross):
+        super().__init__(c, r)
+        self.angle = np.radians(angle_deg)
+        self.t_a = t_a
+        self.t_cross = t_cross
+
+    def get_trajectory(self, t_points):
+        x = np.zeros_like(t_points)
+        y = np.zeros_like(t_points)
+        x_a = (self.c + np.sin(self.angle)) * self.t_a
+        
+        for i, t in enumerate(t_points):
+            if t <= self.t_a:
+                x[i] = (self.c + np.sin(self.angle)) * t
+                y[i] = np.cos(self.angle) * t
+            else:
+                x[i] = x_a - self.r * (t - self.t_a)
+                y[i] = 1.0
+        return x, y
+
+# --- 4. Parameter Setting and Trajectory Calculation ---
+c_val = 0.75
+r_val = 1.0
+
+traditional = TraditionalFG(c=c_val, r=r_val, angle_deg=-48.6, t_cross=1.51)
+two_legs = TwoLegsFG(c=c_val, r=r_val, angle_deg=-34.9, t_a=1.22, t_cross=1.44)
+
+t_trad = np.linspace(0, traditional.t_cross, 100)
+t_two_legs = np.linspace(0, two_legs.t_cross, 100)
+
+x_trad, y_trad = traditional.get_trajectory(t_trad)
+x_two, y_two = two_legs.get_trajectory(t_two_legs)
+
+# --- 5. Figure S.2 in Paper (3-Parts Graph) ---
+fig = plt.figure(figsize=(10, 6))
+
+# (a) Trajectories in the XY plane
+ax1 = plt.subplot(1, 2, 1)
+ax1.plot(x_trad, y_trad, 'b:', linewidth=2, label='Normal FG')
+ax1.plot(x_two, y_two, 'r-', linewidth=2, label='Two-line segments')
+ax1.axvline(x=0, color='k', linestyle='--', alpha=0.5)
+ax1.axhline(y=1, color='k', linestyle='-', alpha=0.5)
+ax1.set_xlabel('X')
+ax1.set_ylabel('Y')
+ax1.set_title('(a) XY Plane Trajectories')
+ax1.legend()
+ax1.grid(True)
+ax1.axis('equal')
+
+# (b) X vs T
+ax2 = plt.subplot(2, 2, 2)
+ax2.plot(t_trad, x_trad, 'b:', linewidth=2)
+ax2.plot(t_two_legs, x_two, 'r-', linewidth=2)
+ax2.set_xlabel('T')
+ax2.set_ylabel('X')
+ax2.set_title('(b) X coordinate vs T')
+ax2.grid(True)
+
+# (c) Y vs T
+ax3 = plt.subplot(2, 2, 4)
+ax3.plot(t_trad, y_trad, 'b:', linewidth=2)
+ax3.plot(t_two_legs, y_two, 'r-', linewidth=2)
+ax3.set_xlabel('T')
+ax3.set_ylabel('Y')
+ax3.set_title('(c) Y coordinate vs T')
+ax3.grid(True)
+
+plt.tight_layout()
+plt.savefig('ferry_figure_S2_full.png', dpi=300, bbox_inches='tight')
+plt.show()
